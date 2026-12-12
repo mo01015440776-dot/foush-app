@@ -1,15 +1,19 @@
 {
+  "id": "/foush-app/",
   "name": "فؤش ai — استوديو الفيديو",
   "short_name": "فؤش ai",
+  "description": "اكتب فكرة، واستلم فيديو عمودي بعلامتك.",
   "lang": "ar",
   "dir": "rtl",
-  "start_url": "./",
+  "start_url": "/foush-app/",
+  "scope": "/foush-app/",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#0b0d20",
   "theme_color": "#0b0d20",
   "icons": [
-    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
-    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
     {"src": "icon-mask.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
   ]
 }
