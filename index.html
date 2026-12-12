@@ -228,7 +228,7 @@
       localStorage.setItem(KEY,token);
       b.disabled=false; b.textContent="احفظ وابدأ";
       toast("تمام يا "+ (u.login||""));
-      showApp();
+      showApp(); resumeJob();
     }).catch(function(e){
       token=localStorage.getItem(KEY)||"";
       b.disabled=false; b.textContent="احفظ وابدأ";
@@ -265,6 +265,7 @@
     }).then(function(r){
       if(r.status!==204) throw err("جيت هاب رفض التشغيل ("+r.status+").");
       job={id:id,idea:idea,t0:Date.now(),status:null};
+      try{localStorage.setItem("foush.job",JSON.stringify(job))}catch(e){}
       $("#active").classList.remove("hidden");
       paint(null);
       poll();
@@ -312,23 +313,65 @@
     else { t.textContent="شغّال…"; m.textContent="" }
   }
 
+  function runInfo(){
+    return api("/repos/"+OWNER+"/"+REPO+"/actions/runs?per_page=4").then(function(r){
+      if(!r.ok) return null;
+      return r.json();
+    }).then(function(d){
+      if(!d||!d.workflow_runs||!job) return null;
+      var mine=null;
+      d.workflow_runs.forEach(function(w){
+        var t=Date.parse(w.created_at||0);
+        if(w.name==="render" && t>=job.t0-180000 && (!mine||t>Date.parse(mine.created_at))) mine=w;
+      });
+      return mine;
+    }).catch(function(){ return null });
+  }
+
+  function elapsed(){
+    var s=Math.max(0,Math.round((Date.now()-job.t0)/1000));
+    return arNum(Math.floor(s/60))+":"+("0"+(s%60)).slice(-2);
+  }
+
+  function paintRun(rs){
+    var t=$("#aTitle"), m=$("#aMsg"), bar=$("#aBar"), dot=$("#dot");
+    var pct=Math.min(88, 8+((Date.now()-job.t0)/1000)/360*80);
+    bar.style.width=pct+"%";
+    dot.style.background="var(--gold)";
+    if(!rs){ t.textContent="بيستلم الطلب…"; m.className="msg"; m.textContent="جيت هاب بيفتح الماكينة."; return }
+    if(rs.status==="queued"){ t.textContent="في الطابور…"; m.className="msg"; m.textContent="مستني دوره في الماكينة · "+elapsed(); return }
+    if(rs.status==="in_progress"){ t.textContent="بيرندر الفيديو…"; m.className="msg"; m.textContent="صوت + مونتاج · فات "+elapsed(); return }
+    t.textContent="بيجهّز النتيجة…"; m.className="msg"; m.textContent="ثواني ويظهر تحت.";
+  }
+
   function poll(){
     if(!job) return;
     clearTimeout(job.timer);
+    var stop=false;
     readJob(job.id).then(function(st){
       if(!job) return;
-      job.status=st&&st.status;
-      paint(st);
-      if(st&&(st.status==="done"||st.status==="error"||st.status==="waiting_voice")){
-        if(st.status==="done"){ toast("الفيديو خلص"); refreshList() }
-        return;
+      if(st){
+        job.status=st.status;
+        paint(st);
+        if(st.status==="done"||st.status==="error"||st.status==="waiting_voice"){
+          stop=true;
+          try{localStorage.removeItem("foush.job")}catch(e){}
+          if(st.status==="done"){ toast("الفيديو خلص"); refreshList(); scrollToList() }
+        }
+      }else{
+        return runInfo().then(function(rs){ if(job) paintRun(rs) });
       }
     }).catch(function(){/* الشبكة قطعت: نكمل المحاولة */})
     .then(function(){
-      if(!job) return;
+      if(stop||!job) return;
       if(Date.now()-job.t0 > 25*60*1000){ $("#aMsg").textContent="خد وقت أطول من المتوقع. افتح جيت هاب وشوف الـActions."; return }
-      job.timer=setTimeout(poll,10000);
+      job.timer=setTimeout(poll,8000);
     });
+  }
+
+  function scrollToList(){
+    var el=$("#list");
+    if(el&&el.scrollIntoView) el.scrollIntoView({behavior:"smooth", block:"start"});
   }
 
   /* ---------- list ---------- */
@@ -421,10 +464,23 @@
   }
 
   /* ---------- boot ---------- */
+  function resumeJob(){
+    try{
+      var raw=localStorage.getItem("foush.job");
+      if(!raw) return;
+      var j=JSON.parse(raw);
+      if(!j||!j.id||Date.now()-j.t0>30*60*1000){ localStorage.removeItem("foush.job"); return }
+      job=j;
+      $("#active").classList.remove("hidden");
+      $("#idea").value=j.idea||"";
+      paint(null); poll();
+    }catch(e){}
+  }
+
   if(token){
     api("/user").then(function(r){
       if(!r.ok) throw err("التوكن مش شغال أو انتهى. اعمل واحد جديد.");
-      showApp();
+      showApp(); resumeJob();
     }).catch(function(e){ showGate(e.friendly) });
   } else {
     showGate();
