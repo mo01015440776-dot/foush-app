@@ -478,6 +478,12 @@
     }catch(e){}
   }
 
+  if("serviceWorker" in navigator){
+    window.addEventListener("load",function(){
+      navigator.serviceWorker.register("./sw.js").catch(function(){});
+    });
+  }
+
   if(token){
     api("/user").then(function(r){
       if(!r.ok) throw err("التوكن مش شغال أو انتهى. اعمل واحد جديد.");
