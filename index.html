@@ -421,9 +421,10 @@
     vids.forEach(function(v){
       var card=document.createElement("div"); card.className="vid";
       var title=(v.title||v.id).replace(/\.json$/,"");
+      var size=v.size||(v.mp4&&v.mp4.size)||0;
       card.innerHTML=
         '<div class="art">▶</div>'+
-        '<div class="info"><h3></h3><p>'+mb(v.size||0)+(v.updated?" · "+ago(v.updated):"")+'</p></div>'+
+        '<div class="info"><h3></h3><p>'+mb(size)+(v.updated?" · "+ago(v.updated):"")+'</p></div>'+
         '<div class="acts">'+
           '<button class="mini solid" data-a="play">شغل</button>'+
           '<button class="mini" data-a="dl">تحميل</button>'+
